@@ -207,6 +207,8 @@
             margin-left: 4px;
         }
     </style>
+    <!-- On-device face detection (rejects photos without a face, e.g. back camera) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 </head>
 <body>
     <div class="container" id="loginContainer">
@@ -578,6 +580,7 @@
             elements.loginContainer.style.display = "none";
             elements.attendanceContainer.style.display = "block";
             elements.userName.innerText = "User: " + storageHelper.getItem("userName");
+            loadFaceModel(); // preload so the check is quick after capture
         }
 
         // Update date and time display
@@ -622,6 +625,37 @@
                 elements.photoPreview.removeAttribute("src");
                 elements.photoPreview.style.display = "none";
             }
+        }
+
+        // Face detection (face-api.js tiny face detector, ~190 KB model, runs on the phone)
+        const FACE_MODEL_URL = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights";
+        let faceModelPromise = null;
+
+        function loadFaceModel() {
+            if (faceModelPromise) return faceModelPromise;
+            faceModelPromise = new Promise((resolve, reject) => {
+                let tries = 0;
+                (function waitForLib() {
+                    if (window.faceapi) return resolve();
+                    if (++tries > 100) return reject(new Error("face-api.js not loaded"));
+                    setTimeout(waitForLib, 100);
+                })();
+            })
+                .then(() => faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL))
+                .catch(err => {
+                    faceModelPromise = null; // retry on next attempt
+                    throw err;
+                });
+            return faceModelPromise;
+        }
+
+        // Resolves true if a face is found, false if not; rejects if the detector is unavailable
+        function photoHasFace(imageEl) {
+            const decoded = imageEl.decode ? imageEl.decode().catch(() => {}) : Promise.resolve();
+            return Promise.all([loadFaceModel(), decoded]).then(() =>
+                faceapi.detectSingleFace(imageEl,
+                    new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
+            ).then(detection => !!detection);
         }
 
         // Resize and compress the captured file; resolves to base64 JPEG (no prefix)
@@ -699,6 +733,20 @@
             const location = `Lat: ${locationData.latitude}, Lng: ${locationData.longitude}`;
 
             capturePhoto(file)
+                .then(imageData =>
+                    photoHasFace(elements.photoPreview)
+                        .catch(err => {
+                            // Detector failed to load (network): don't block attendance
+                            console.warn("Face check skipped:", err);
+                            return true;
+                        })
+                        .then(hasFace => {
+                            if (!hasFace) {
+                                throw new Error("No face detected. Please switch to the front camera and take a clear selfie");
+                            }
+                            return imageData;
+                        })
+                )
                 .then(imageData => {
                     google.script.run
                         .withSuccessHandler(response => {
