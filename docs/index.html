@@ -185,6 +185,19 @@
         .status-success { background: #dcfce7; color: #166534; }
         .status-error { background: #fee2e2; color: #991b1b; }
         .status-info { background: #e0f2fe; color: #075985; }
+
+        /* Attendance screen: compact so everything fits a 9:16 phone without scrolling */
+        #attendanceContainer .topbar { margin: 0 2px 10px; }
+        #attendanceContainer .card { padding: 12px 14px; margin-bottom: 10px; }
+        #attendanceContainer .avatar { width: 38px; height: 38px; font-size: 18px; }
+        #attendanceContainer .loc { margin-top: 10px; padding: 8px 10px; }
+        #attendanceContainer .camera-frame { max-height: 33vh; margin-bottom: 10px; }
+        #attendanceContainer .status-message { margin: 0 0 10px; padding: 8px 12px; font-size: 13px; }
+        #attendanceContainer .btn-big { min-height: 48px; font-size: 16px; border-radius: 14px; }
+        #attendanceContainer .btn-row { gap: 10px; margin-bottom: 10px; }
+        #attendanceContainer .btn-stack { grid-template-columns: 1fr 1fr; gap: 10px; }
+        #attendanceContainer .btn-stack button { min-height: 42px; font-size: 14px; padding: 0 8px; }
+        #attendanceContainer .spinner { margin: 10px auto; }
         .loc-retry {
             margin: 6px 0 0; min-height: 36px; width: auto; padding: 0 14px;
             font-size: 14px; display: none;
@@ -343,6 +356,8 @@
             <video id="video" autoplay playsinline muted></video>
         </div>
 
+        <div id="statusMessage" class="status-message"></div>
+
         <div class="btn-row">
             <button id="checkInBtn" class="btn-big btn-in">Check In</button>
             <button id="checkOutBtn" class="btn-big btn-out">Check Out</button>
@@ -353,7 +368,6 @@
             <button id="leaveBtn" class="btn-outline">Apply for Leave</button>
         </div>
 
-        <div id="statusMessage" class="status-message"></div>
         <div class="spinner" id="submitSpinner"></div>
         <div class="footer">
             <p><a href="https://www.4bytesolutions.com"><img src="https://4bytesolutions.com/wp-content/uploads/2025/09/cropped-cropped-4byte_solutions_logo_updated-removebg-preview-180x180.png" alt="4Byte Solutions" width="24" height="24"></a>Powered by 4 Byte Solutions</p>
